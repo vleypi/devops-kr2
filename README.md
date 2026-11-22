@@ -1,5 +1,38 @@
-# KR2 template
+# devops kr2
 
-Counter service on Flask + Redis.
+Контрольная работа 2 по дисциплине «Инструменты DevOps», РТУ МИРЭА.
 
-Local run: `pip install -r requirements.txt && flask --app app run`
+## О приложении
+
+Веб-приложение на Flask со счётчиком обращений в Redis. Главная страница увеличивает счётчик и показывает имя студента, имя контейнера и число обращений. Страница `/health` отвечает `ok` без обращения к Redis, а `/whoami` показывает, какие заголовки `X-Forwarded-Proto`, `X-Real-IP` и `Host` получило приложение от прокси.
+
+Приложение и Redis работают в Docker Compose. Контейнер приложения запускается от непривилегированного пользователя, порт опубликован только на `127.0.0.1`. Redis защищён паролем из `.env`, хранит данные в томе, поэтому счётчик переживает пересоздание контейнеров. Снаружи сервис открывает Nginx: он перенаправляет HTTP на HTTPS и передаёт запросы приложению.
+
+## Как запустить
+
+Потребуются Git, Docker с Docker Compose версии 28 или новее.
+
+```bash
+git clone https://github.com/vleypi/devops-kr2.git
+cd devops-kr2
+cp .env.example .env
+docker compose up --build -d
+```
+
+В `.env` нужно заменить `REDIS_PASSWORD` на случайный пароль. После запуска приложение доступно по адресу http://localhost:8004.
+
+Для публикации через Nginx конфигурация `deploy/nginx-kr2.conf` копируется в `/etc/nginx/sites-available/kr2` и включается ссылкой в `sites-enabled`. Нужны сертификат и ключ по путям из конфига.
+
+## Структура
+
+```
+devops-kr2/
+├── app.py               приложение: счётчик, /health, /whoami
+├── Dockerfile           образ приложения
+├── docker-compose.yml   приложение и Redis
+├── deploy/
+│   └── nginx-kr2.conf   HTTPS и проксирование на приложение
+├── .env.example         пример настроек
+├── .dockerignore        исключения из контекста сборки
+└── requirements.txt     зависимости
+```
